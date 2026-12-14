@@ -172,10 +172,10 @@ processors:
 
     policies:
     
-      - name: keep-all-for-testing
-        type: probabilistic
-        probabilistic:
-          sampling_percentage: 100
+      #- name: keep-all-for-testing
+      #  type: probabilistic
+      #  probabilistic:
+      #    sampling_percentage: 100
 
       # Policy 1: Retain all traces containing errors
       #- name: keep-error-traces
@@ -192,10 +192,10 @@ processors:
 
       # Policy 3: Retain approximately 10% of
       # traces that do not match the other policies
-      #- name: sample-normal-traces
-      #  type: probabilistic
-      #  probabilistic:
-      #    sampling_percentage: 10
+      - name: sample-normal-traces
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
 
 
   # ==========================================================
@@ -212,29 +212,38 @@ processors:
     decision_cache:
       sampled_cache_size: 10000
       non_sampled_cache_size: 10000
+      
+    record_fingerprint: value
 
     rules:
 
       # Rule 1: Retain traces containing errors
-      - name: keep-errors
-        conditions:
-          - span.status.code == STATUS_CODE_ERROR
-        sampler:
-          type: always_sample
-
-      # Rule 2: Adaptively sample normal traces
-      #- name: adaptive-default
+      #- name: keep-errors
+      #  conditions:
+      #    - span.status.code == STATUS_CODE_ERROR
       #  sampler:
-      #    type: adaptive_percentage
-      #    goal_percentage: 10
+      #    type: always_sample
+      
+      # Rule 2: Retain slow spans (1 second or longer)
+      #- name: keep-slow-traces
+      #  conditions:
+      #    - 'span.end_time_unix_nano - span.start_time_unix_nano >= 1000000000'
+      #  sampler:
+      #    type: always_sample
 
-      #    fingerprint_attributes:
-      #      - resource.attributes["service.name"]
-      #      - span.attributes["http.route"]
+      # Rule 3: Adaptively sample normal traces
+      - name: adaptive-default
+        sampler:
+          type: adaptive_percentage
+          goal_percentage: 10
 
-      #    adjustment_interval: 15s
-      #    weight: 0.5
-      #    max_keys: 500
+          fingerprint_attributes:
+          #  - resource.attributes["service.name"]
+            - span.attributes["http.route"]
+
+          adjustment_interval: 15s
+          weight: 0.5
+          max_keys: 500
 
 
   # ==========================================================
