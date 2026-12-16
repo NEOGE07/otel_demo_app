@@ -29,7 +29,6 @@ exporters:
 
   # ==========================================================
   # BEFORE SAMPLING ELASTICSEARCH EXPORTER
-  # Receives traces before tail_sampling.
   # ==========================================================
 
   elasticsearch/before:
@@ -53,7 +52,6 @@ exporters:
 
   # ==========================================================
   # AFTER SAMPLING ELASTICSEARCH EXPORTER
-  # Receives only traces retained by tail_sampling.
   # ==========================================================
 
   elasticsearch/after:
@@ -77,7 +75,6 @@ exporters:
 
   # ==========================================================
   # ADAPTIVE SAMPLING ELASTICSEARCH EXPORTER
-  # Intended to receive traces retained by adaptive sampling.
   # ==========================================================
 
   elasticsearch/adaptive:
@@ -85,6 +82,52 @@ exporters:
     timeout: 30s
 
     traces_index: traces-adaptive.otel-default
+
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 1000
+
+    retry:
+      enabled: true
+      max_retries: 10
+      initial_interval: 1s
+      max_interval: 30s
+      retry_on_status: [429, 500, 502, 503, 504]
+
+
+  # ==========================================================
+  # LOGS BEFORE RATE LIMITING
+  # ==========================================================
+
+  elasticsearch/logs-before:
+    endpoint: http://elasticsearch:9200
+    timeout: 30s
+
+    logs_index: logs-before-ratelimit.otel-default
+
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 1000
+
+    retry:
+      enabled: true
+      max_retries: 10
+      initial_interval: 1s
+      max_interval: 30s
+      retry_on_status: [429, 500, 502, 503, 504]
+
+
+  # ==========================================================
+  # LOGS AFTER RATE LIMITING
+  # ==========================================================
+
+  elasticsearch/logs-after:
+    endpoint: http://elasticsearch:9200
+    timeout: 30s
+
+    logs_index: logs-after-ratelimit.otel-default
 
     sending_queue:
       enabled: true
@@ -153,45 +196,58 @@ processors:
 
 
   # ==========================================================
-  # TRADITIONAL TAIL-BASED SAMPLING
-  # Only used by the AFTER sampling pipeline.
+  # ELASTIC RATE LIMIT PROCESSORS
   # ==========================================================
 
-  # https://www.elastic.co/docs/solutions/observability/apm/discover-traces
-  # tidy up traditional version first. KIV adaptive version (could possibly use GCC)
+  # LOGS RATE LIMITER
+  # Limits incoming log records.
+  # Initial testing configuration: 5 records/second.
 
-  # Elastic has retention policy --> can split data
-  # E.g. before traces 3 days, after traces SOP 30 day
+  ratelimit/logs:
+    strategy: records
+    rate: 5
+    burst: 10
+    throttle_behavior: delay
+    throttle_interval: 1s
+
+
+  # METRICS RATE LIMITER
+  # Limits metric data points in the Elasticsearch pipeline.
+  # Initial testing configuration: 5 data points/second.
+
+  ratelimit/metrics:
+    strategy: records
+    rate: 5
+    burst: 10
+    throttle_behavior: delay
+    throttle_interval: 1s
+
+
+  # ==========================================================
+  # TRADITIONAL TAIL-BASED SAMPLING
+  # ==========================================================
 
   tail_sampling:
     decision_wait: 10s
-
     num_traces: 10000
-
     expected_new_traces_per_sec: 100
 
     policies:
-    
-      #- name: keep-all-for-testing
-      #  type: probabilistic
-      #  probabilistic:
-      #    sampling_percentage: 100
 
-      # Policy 1: Retain all traces containing errors
-      #- name: keep-error-traces
-      #  type: status_code
-      #  status_code:
-      #    status_codes:
-      #      - ERROR
+      # Policy 1: Retain traces containing errors
+      # - name: keep-error-traces
+      #   type: status_code
+      #   status_code:
+      #     status_codes:
+      #       - ERROR
 
       # Policy 2: Retain traces exceeding 1 second
-      #- name: keep-slow-traces
-      #  type: latency
-      #  latency:
-      #    threshold_ms: 1000
+      # - name: keep-slow-traces
+      #   type: latency
+      #   latency:
+      #     threshold_ms: 1000
 
-      # Policy 3: Retain approximately 10% of
-      # traces that do not match the other policies
+      # Policy 3: Sample normal traces at 10%
       - name: sample-normal-traces
         type: probabilistic
         probabilistic:
@@ -212,24 +268,24 @@ processors:
     decision_cache:
       sampled_cache_size: 10000
       non_sampled_cache_size: 10000
-      
+
     record_fingerprint: value
 
     rules:
 
       # Rule 1: Retain traces containing errors
-      #- name: keep-errors
-      #  conditions:
-      #    - span.status.code == STATUS_CODE_ERROR
-      #  sampler:
-      #    type: always_sample
-      
-      # Rule 2: Retain slow spans (1 second or longer)
-      #- name: keep-slow-traces
-      #  conditions:
-      #    - 'span.end_time_unix_nano - span.start_time_unix_nano >= 1000000000'
-      #  sampler:
-      #    type: always_sample
+      # - name: keep-errors
+      #   conditions:
+      #     - span.status.code == STATUS_CODE_ERROR
+      #   sampler:
+      #     type: always_sample
+
+      # Rule 2: Retain slow spans
+      # - name: keep-slow-traces
+      #   conditions:
+      #     - 'span.end_time_unix_nano - span.start_time_unix_nano >= 1000000000'
+      #   sampler:
+      #     type: always_sample
 
       # Rule 3: Adaptively sample normal traces
       - name: adaptive-default
@@ -238,7 +294,7 @@ processors:
           goal_percentage: 10
 
           fingerprint_attributes:
-          #  - resource.attributes["service.name"]
+            # - resource.attributes["service.name"]
             - span.attributes["http.route"]
 
           adjustment_interval: 15s
@@ -247,7 +303,8 @@ processors:
 
 
   # ==========================================================
-  # CUMULATIVE-TO-DELTA PROCESSOR (DISABLED FOR TESTING)
+  # CUMULATIVE-TO-DELTA PROCESSOR
+  # DISABLED FOR TESTING
   # ==========================================================
 
   # cumulative_to_delta:
@@ -295,39 +352,37 @@ connectors:
   # signal_to_metrics/aggregate:
   #   error_mode: ignore
   #
-  #   #logs:
+  #   logs:
   #
-  #     # Successful HTTP requests
-  #     # - name: http.requests.successful
-  #     #  description: Total successful HTTP requests
-  #     #  unit: "{request}"
+  #     - name: http.requests.successful
+  #       description: Total successful HTTP requests
+  #       unit: "{request}"
   #
-  #     #  conditions:
-  #     #   - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] < 400'
+  #       conditions:
+  #         - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] < 400'
   #
-  #     #  attributes:
-  #     #    - key: app.metric_source
-  #     #      default_value: logs_aggregate_success
+  #       attributes:
+  #         - key: app.metric_source
+  #           default_value: logs_aggregate_success
   #
-  #     #  sum:
-  #     #    value: "1"
-  #     #    monotonic: true
+  #       sum:
+  #         value: "1"
+  #         monotonic: true
   #
-  #     # Failed HTTP requests
-  #     # - name: http.requests.failed
-  #     #  description: Total failed HTTP requests
-  #     #  unit: "{request}"
+  #     - name: http.requests.failed
+  #       description: Total failed HTTP requests
+  #       unit: "{request}"
   #
-  #     #  conditions:
-  #     #   - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] >= 400'
+  #       conditions:
+  #         - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] >= 400'
   #
-  #     #  attributes:
-  #     #    - key: app.metric_source
-  #     #      default_value: logs_aggregate_fail
+  #       attributes:
+  #         - key: app.metric_source
+  #           default_value: logs_aggregate_fail
   #
-  #     #  sum:
-  #     #    value: "1"
-  #     #    monotonic: true
+  #       sum:
+  #         value: "1"
+  #         monotonic: true
 
 
   # ==========================================================
@@ -335,13 +390,10 @@ connectors:
   # DISABLED
   # ==========================================================
 
-  # Add "from logs"
-
   # signal_to_metrics/detailed:
   #   error_mode: ignore
   #
   #   logs:
-  #
   #     - name: app.http.requests
   #       description: Count HTTP requests by service, URL path and status code
   #       unit: "{request}"
@@ -351,12 +403,9 @@ connectors:
   #
   #       attributes:
   #         - key: url.path
-  #
   #         - key: http.response.status_code
-  #
   #         - key: app.metric_source
   #           default_value: logs
-  #
   #         - key: app.operation
   #           optional: true
   #
@@ -374,8 +423,6 @@ connectors:
     error_mode: ignore
 
     spans:
-
-      # Existing HTTP trace-to-metrics conversion
       - name: app.http.trace.requests
         description: Count HTTP requests by response status code and method
         unit: "{request}"
@@ -407,10 +454,6 @@ service:
 
     # ========================================================
     # TRACES BEFORE SAMPLING
-    #
-    # Receives a copy of incoming traces.
-    # Runs the common enrichment and redaction processors.
-    # Does NOT execute tail_sampling.
     # ========================================================
 
     traces/before:
@@ -431,9 +474,6 @@ service:
 
     # ========================================================
     # TRACES AFTER SAMPLING
-    #
-    # Existing trace pipeline.
-    # Executes tail_sampling before exporting.
     # ========================================================
 
     traces:
@@ -460,10 +500,6 @@ service:
 
     # ========================================================
     # ADAPTIVE SAMPLING TRACE PIPELINE
-    #
-    # Receives its own copy of incoming OTLP traces.
-    # Uses the same preprocessing as the other trace pipelines.
-    # Executes adaptive_tail_sampling independently.
     # ========================================================
 
     traces/adaptive:
@@ -486,6 +522,7 @@ service:
     # ========================================================
     # ORIGINAL METRICS PIPELINE
     # PROMETHEUS
+    # UNMODIFIED FOR COMPARISON
     # ========================================================
 
     metrics:
@@ -514,6 +551,7 @@ service:
     # ========================================================
     # ORIGINAL METRICS PIPELINE
     # ELASTICSEARCH
+    # RATE LIMITING ENABLED
     # ========================================================
 
     metrics/elasticsearch:
@@ -532,7 +570,8 @@ service:
       processors:
         - resource_detection
         - memory_limiter
-        # - cumulative_to_delta  # Disabled for testing
+        - ratelimit/metrics
+        # - cumulative_to_delta
         - transform/add_service_name_to_metrics
 
       exporters:
@@ -580,10 +619,10 @@ service:
 
 
     # ========================================================
-    # LOGS PIPELINE
+    # LOGS BEFORE RATE LIMITING
     # ========================================================
 
-    logs:
+    logs/before_ratelimit:
       receivers:
         - otlp
         - postgresql
@@ -594,9 +633,26 @@ service:
         - transform/sanitize_logs
 
       exporters:
+        - elasticsearch/logs-before
+
+
+    # ========================================================
+    # LOGS AFTER RATE LIMITING
+    # ========================================================
+
+    logs:
+      receivers:
+        - otlp
+        - postgresql
+
+      processors:
+        - resource_detection
+        - memory_limiter
+        - ratelimit/logs
+        - transform/sanitize_logs
+
+      exporters:
         - debug
         - opensearch
-        - elasticsearch
-        # - signal_to_metrics/aggregate
-        # - signal_to_metrics/detailed
+        - elasticsearch/logs-after
 

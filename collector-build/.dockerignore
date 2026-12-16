@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!_build/
+!_build/otelcol-demo

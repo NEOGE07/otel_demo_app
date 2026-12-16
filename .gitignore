@@ -58,3 +58,7 @@ src/frontend/cypress/screenshots
 src/shipping/target/
 
 !src/currency/build
+
+# OpenTelemetry Collector build artifacts
+collector-build/_build/
+collector-build/dist/
