@@ -98,6 +98,10 @@ exporters:
 
   # ==========================================================
   # LOGS BEFORE RATE LIMITING
+  #
+  # This is the unthrottled baseline.
+  # Elasticsearch records the arrival time using the
+  # otel-logs-before-ratelimit ingest pipeline.
   # ==========================================================
 
   elasticsearch/logs-before:
@@ -105,6 +109,8 @@ exporters:
     timeout: 30s
 
     logs_index: logs-before-ratelimit.otel-default
+
+    pipeline: otel-logs-before-ratelimit
 
     sending_queue:
       enabled: true
@@ -121,6 +127,10 @@ exporters:
 
   # ==========================================================
   # LOGS AFTER RATE LIMITING
+  #
+  # This path passes through ratelimit/logs.
+  # Elasticsearch records the arrival time using the
+  # otel-logs-after-ratelimit ingest pipeline.
   # ==========================================================
 
   elasticsearch/logs-after:
@@ -128,6 +138,8 @@ exporters:
     timeout: 30s
 
     logs_index: logs-after-ratelimit.otel-default
+
+    pipeline: otel-logs-after-ratelimit
 
     sending_queue:
       enabled: true
@@ -167,6 +179,7 @@ exporters:
 
   # ==========================================================
   # OPENSEARCH LOG EXPORTER
+  # Existing raw log destination is retained.
   # ==========================================================
 
   opensearch:
