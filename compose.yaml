@@ -859,6 +859,7 @@ services:
       - ${DOCKER_SOCK}:/var/run/docker.sock:ro
       - ${OTEL_COLLECTOR_CONFIG}:/etc/otelcol-config.yml
       - ${OTEL_COLLECTOR_CONFIG_EXTRAS}:/etc/otelcol-config-extras.yml
+      - otel-collector-storage:/var/lib/otelcol/storage
     ports:
       - "${OTEL_COLLECTOR_PORT_GRPC}"
       - "${OTEL_COLLECTOR_PORT_HTTP}"
@@ -876,4 +877,9 @@ services:
       - POSTGRES_PORT
       - POSTGRES_MONITORING_PASSWORD
       - GOMEMLIMIT=160MiB
-    
+      
+# Persistent Docker volume.
+# Keep this at the root level, alongside "services:" and "networks:".
+volumes:
+  otel-collector-storage:
+    name: otel-collector-storage

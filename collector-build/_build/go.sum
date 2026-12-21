@@ -597,6 +597,8 @@ github.com/open-telemetry/opentelemetry-collector-contrib/extension/opampcustomm
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/opampcustommessages v0.165.0/go.mod h1:rXMdPyJ5AawdadXtuFFxVZq5mYjUt53rVufx0sz3Mlw=
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/opampextension v0.165.0 h1:w0i7CsusjsEaukygHzkDG7escd/lvKTsnZXdBJg25+c=
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/opampextension v0.165.0/go.mod h1:Gmq7epuw5MhfU5rnHDR1O6/OjAjAwSg/eXOeFD3oSTE=
+github.com/open-telemetry/opentelemetry-collector-contrib/extension/storage/filestorage v0.165.0 h1:P6L4n5cYobacKVBrohe7Fkhsl5Od41edR1lasGmcqek=
+github.com/open-telemetry/opentelemetry-collector-contrib/extension/storage/filestorage v0.165.0/go.mod h1:GPMD8itkRYL4w39cU7Bx6+Ez4gt4zz0x8RldjvcVrcM=
 github.com/open-telemetry/opentelemetry-collector-contrib/internal/aws/ecsutil v0.165.0 h1:W/DbVSj8mj/1qvUyCrMZnN+J36OlL+saYXz+GPMKMls=
 github.com/open-telemetry/opentelemetry-collector-contrib/internal/aws/ecsutil v0.165.0/go.mod h1:dTrYYHd3R1/w7xrC/oEAF2MGU5+rf76/HckIgUY8vmo=
 github.com/open-telemetry/opentelemetry-collector-contrib/internal/common v0.165.0 h1:P+yddf5o9W4d7/LtUbyDbhvP023nijL5vr65eXYDt9E=
@@ -882,6 +884,8 @@ github.com/zeebo/xxh3 v1.1.0 h1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=
 github.com/zeebo/xxh3 v1.1.0/go.mod h1:IisAie1LELR4xhVinxWS5+zf1lA4p0MW4T+w+W07F5s=
 go.elastic.co/fastjson v1.5.1 h1:zeh1xHrFH79aQ6Xsw7YxixvnOdAl3OSv0xch/jRDzko=
 go.elastic.co/fastjson v1.5.1/go.mod h1:WtvH5wz8z9pDOPqNYSYKoLLv/9zCWZLeejHWuvdL/EM=
+go.etcd.io/bbolt v1.5.0 h1:S7GAl7Fxv12yohbwFfIbQCGDWbQbtDGPET4P/bD4lxU=
+go.etcd.io/bbolt v1.5.0/go.mod h1:mkltfYE5aUHQxUct9N9V+Kp7aSjFqjgrhcXIS70Lrdk=
 go.opentelemetry.io/auto/sdk v1.2.1 h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=
 go.opentelemetry.io/auto/sdk v1.2.1/go.mod h1:KRTj+aOaElaLi+wW1kO/DZRXwkF4C5xPbEe3ZiIhN7Y=
 go.opentelemetry.io/collector/client v1.71.0 h1:6Jt+Uyj044/62IN97/CtBTVSR37Bsc7WEPWLGiXJbUw=
