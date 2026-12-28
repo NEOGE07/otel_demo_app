@@ -6,7 +6,7 @@
 exporters:
 
   # ==========================================================
-  # EXISTING GENERAL ELASTICSEARCH EXPORTER
+  # GENERAL ELASTICSEARCH EXPORTER
   # ==========================================================
 
   elasticsearch:
@@ -15,19 +15,15 @@ exporters:
 
     sending_queue:
       enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
       num_consumers: 10
-      queue_size: 10000
+      queue_size: 1000
 
     retry:
       enabled: true
-      max_retries: 1000
+      max_retries: 10
       initial_interval: 1s
       max_interval: 30s
       retry_on_status: [429, 500, 502, 503, 504]
-
 
   # ==========================================================
   # BEFORE SAMPLING ELASTICSEARCH EXPORTER
@@ -40,19 +36,15 @@ exporters:
 
     sending_queue:
       enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
       num_consumers: 10
-      queue_size: 10000
+      queue_size: 1000
 
     retry:
       enabled: true
-      max_retries: 1000
+      max_retries: 10
       initial_interval: 1s
       max_interval: 30s
       retry_on_status: [429, 500, 502, 503, 504]
-
 
   # ==========================================================
   # AFTER SAMPLING ELASTICSEARCH EXPORTER
@@ -65,19 +57,15 @@ exporters:
 
     sending_queue:
       enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
       num_consumers: 10
-      queue_size: 10000
+      queue_size: 1000
 
     retry:
       enabled: true
-      max_retries: 1000
+      max_retries: 10
       initial_interval: 1s
       max_interval: 30s
       retry_on_status: [429, 500, 502, 503, 504]
-
 
   # ==========================================================
   # ADAPTIVE SAMPLING ELASTICSEARCH EXPORTER
@@ -90,129 +78,59 @@ exporters:
 
     sending_queue:
       enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
       num_consumers: 10
-      queue_size: 10000
+      queue_size: 1000
 
     retry:
       enabled: true
-      max_retries: 1000
+      max_retries: 10
       initial_interval: 1s
       max_interval: 30s
       retry_on_status: [429, 500, 502, 503, 504]
 
-
   # ==========================================================
   # LOGS BEFORE RATE LIMITING
-  # Unthrottled baseline for comparison.
   # ==========================================================
 
   elasticsearch/logs-before:
     endpoint: http://elasticsearch:9200
     timeout: 30s
-
     logs_index: logs-before-ratelimit.otel-default
     pipeline: otel-logs-before-ratelimit
 
     sending_queue:
-      enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
+      enabled: false
       num_consumers: 10
-      queue_size: 10000
+      queue_size: 1000
 
     retry:
-      enabled: true
-      max_retries: 1000
+      enabled: false
+      max_retries: 10
       initial_interval: 1s
       max_interval: 30s
       retry_on_status: [429, 500, 502, 503, 504]
 
-
   # ==========================================================
-  # NON-CRITICAL LOGS AFTER RATE LIMITING
+  # LOGS AFTER RATE LIMITING
   # ==========================================================
 
   elasticsearch/logs-after:
     endpoint: http://elasticsearch:9200
     timeout: 30s
-
     logs_index: logs-after-ratelimit.otel-default
     pipeline: otel-logs-after-ratelimit
 
     sending_queue:
-      enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
+      enabled: false
       num_consumers: 10
-      queue_size: 10000
+      queue_size: 1000
 
     retry:
-      enabled: true
-      max_retries: 1000
+      enabled: false
+      max_retries: 10
       initial_interval: 1s
       max_interval: 30s
       retry_on_status: [429, 500, 502, 503, 504]
-
-
-  # ==========================================================
-  # CRITICAL LOGS
-  # ERROR AND FATAL RECORDS
-  # ==========================================================
-
-  elasticsearch/logs-critical:
-    endpoint: http://elasticsearch:9200
-    timeout: 30s
-
-    logs_index: logs-critical.otel-default
-
-    sending_queue:
-      enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
-      num_consumers: 10
-      queue_size: 10000
-
-    retry:
-      enabled: true
-      max_retries: 1000
-      initial_interval: 1s
-      max_interval: 30s
-      retry_on_status: [429, 500, 502, 503, 504]
-      retry_on_document_status: [429, 500, 502, 503, 504]
-
-
-  # ==========================================================
-  # COLLECTOR INTERNAL METRICS
-  # ==========================================================
-
-  elasticsearch/collector-internal:
-    endpoint: http://elasticsearch:9200
-    timeout: 30s
-
-    metrics_index: metrics-otelcollectorinternal.otel-default
-
-    sending_queue:
-      enabled: true
-      storage: file_storage
-      sizer: items
-      block_on_overflow: true
-      num_consumers: 5
-      queue_size: 10000
-
-    retry:
-      enabled: true
-      max_retries: 1000
-      initial_interval: 1s
-      max_interval: 30s
-      retry_on_status: [429, 500, 502, 503, 504]
-      retry_on_document_status: [429, 500, 502, 503, 504]
-
 
   # ==========================================================
   # JAEGER TRACE EXPORTER
@@ -226,10 +144,8 @@ exporters:
     sending_queue:
       enabled: true
 
-
   # ==========================================================
   # PROMETHEUS METRICS EXPORTER
-  # Existing destination retained.
   # ==========================================================
 
   otlp_http/prometheus:
@@ -237,10 +153,8 @@ exporters:
     tls:
       insecure: true
 
-
   # ==========================================================
   # OPENSEARCH LOG EXPORTER
-  # Existing raw log destination retained.
   # ==========================================================
 
   opensearch:
@@ -251,18 +165,6 @@ exporters:
       endpoint: http://opensearch:9200
       tls:
         insecure: true
-
-
-# ============================================================
-# EXTENSIONS
-# ============================================================
-
-extensions:
-
-  # Persistent queue storage.
-  file_storage:
-    directory: /var/lib/otelcol/storage
-    timeout: 10s
 
 
 # ============================================================
@@ -280,12 +182,11 @@ processors:
     limit_percentage: 80
     spike_limit_percentage: 25
 
-
   # ==========================================================
-  # ELASTIC RATE LIMIT PROCESSORS
+  # LOG RATE LIMITER
+  # Only used by logs/after_ratelimit.
   # ==========================================================
 
-  # NON-CRITICAL LOGS
   ratelimit/logs:
     strategy: records
     rate: 5
@@ -293,46 +194,15 @@ processors:
     throttle_behavior: delay
     throttle_interval: 1s
 
-
-  # METRICS
-  ratelimit/metrics:
-    strategy: records
-    rate: 5
-    burst: 10
-    throttle_behavior: delay
-    throttle_interval: 1s
-
-
-  # ==========================================================
-  # LOG PRIORITY ROUTING
-  #
-  # Filter processor drops records matching its conditions.
-  #
-  # Critical:
-  #   Keeps severity_number >= 17 (ERROR and FATAL).
-  #
-  # Non-critical:
-  #   Keeps severity_number < 17 (TRACE, DEBUG, INFO, WARN
-  #   and unspecified severity).
-  # ==========================================================
-
-  filter/logs-critical:
-    error_mode: ignore
-    logs:
-      log_record:
-        - 'severity_number < 17'
-
-
-  filter/logs-noncritical:
-    error_mode: ignore
-    logs:
-      log_record:
-        - 'severity_number >= 17'
-
-
   # ==========================================================
   # TRADITIONAL TAIL-BASED SAMPLING
   # ==========================================================
+
+  # https://www.elastic.co/docs/solutions/observability/apm/discover-traces
+  # tidy up traditional version first. KIV adaptive version (could possibly use GCC)
+
+  # Elastic has retention policy --> can split data
+  # E.g. before traces 3 days, after traces SOP 30 day
 
   tail_sampling:
     decision_wait: 10s
@@ -341,25 +211,30 @@ processors:
 
     policies:
 
-      # Retain error traces if enabled.
-      # - name: keep-error-traces
-      #   type: status_code
-      #   status_code:
-      #     status_codes:
-      #       - ERROR
+      #- name: keep-all-for-testing
+      #  type: probabilistic
+      #  probabilistic:
+      #    sampling_percentage: 100
 
-      # Retain slow traces if enabled.
-      # - name: keep-slow-traces
-      #   type: latency
-      #   latency:
-      #     threshold_ms: 1000
+      # Policy 1: Retain all traces containing errors
+      #- name: keep-error-traces
+      #  type: status_code
+      #  status_code:
+      #    status_codes:
+      #      - ERROR
 
-      # Sample normal traces at 10%.
+      # Policy 2: Retain traces exceeding 1 second
+      #- name: keep-slow-traces
+      #  type: latency
+      #  latency:
+      #    threshold_ms: 1000
+
+      # Policy 3: Retain approximately 10% of
+      # traces that do not match the other policies
       - name: sample-normal-traces
         type: probabilistic
         probabilistic:
           sampling_percentage: 10
-
 
   # ==========================================================
   # ADAPTIVE TAIL SAMPLING
@@ -380,21 +255,21 @@ processors:
 
     rules:
 
-      # Retain errors if enabled.
-      # - name: keep-errors
-      #   conditions:
-      #     - span.status.code == STATUS_CODE_ERROR
-      #   sampler:
-      #     type: always_sample
+      # Rule 1: Retain traces containing errors
+      #- name: keep-errors
+      #  conditions:
+      #    - span.status.code == STATUS_CODE_ERROR
+      #  sampler:
+      #    type: always_sample
 
-      # Retain slow spans if enabled.
-      # - name: keep-slow-traces
-      #   conditions:
-      #     - 'span.end_time_unix_nano - span.start_time_unix_nano >= 1000000000'
-      #   sampler:
-      #     type: always_sample
+      # Rule 2: Retain slow spans (1 second or longer)
+      #- name: keep-slow-traces
+      #  conditions:
+      #    - 'span.end_time_unix_nano - span.start_time_unix_nano >= 1000000000'
+      #  sampler:
+      #    type: always_sample
 
-      # Adaptively sample normal traces.
+      # Rule 3: Adaptively sample normal traces
       - name: adaptive-default
         sampler:
           type: adaptive_percentage
@@ -408,7 +283,6 @@ processors:
           weight: 0.5
           max_keys: 500
 
-
   # ==========================================================
   # CUMULATIVE-TO-DELTA PROCESSOR
   # DISABLED FOR TESTING
@@ -420,7 +294,6 @@ processors:
   #       - histogram
   #       - exponentialhistogram
 
-
   # ==========================================================
   # DELTA-TO-CUMULATIVE PROCESSOR
   # ==========================================================
@@ -429,13 +302,13 @@ processors:
     max_stale: 87600h
     max_streams: 100
 
-
   # ==========================================================
   # COPY SERVICE.NAME FROM RESOURCE TO METRIC DATAPOINTS
   # ==========================================================
 
   transform/add_service_name_to_metrics:
     metric_statements:
+
       - context: datapoint
         statements:
           - set(attributes["service.name"], resource.attributes["service.name"]) where resource.attributes["service.name"] != nil
@@ -451,7 +324,10 @@ processors:
 
 receivers:
 
-  # Scrape this Collector's own internal Prometheus metrics.
+  # ==========================================================
+  # COLLECTOR INTERNAL PROMETHEUS METRICS
+  # ==========================================================
+
   prometheus/internal:
     config:
       scrape_configs:
@@ -476,47 +352,52 @@ connectors:
   # signal_to_metrics/aggregate:
   #   error_mode: ignore
   #
-  #   logs:
-  #     - name: http.requests.successful
-  #       description: Total successful HTTP requests
-  #       unit: "{request}"
+  #   #logs:
   #
-  #       conditions:
-  #         - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] < 400'
+  #     # Successful HTTP requests
+  #     # - name: http.requests.successful
+  #     #  description: Total successful HTTP requests
+  #     #  unit: "{request}"
   #
-  #       attributes:
-  #         - key: app.metric_source
-  #           default_value: logs_aggregate_success
+  #     #  conditions:
+  #     #   - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] < 400'
   #
-  #       sum:
-  #         value: "1"
-  #         monotonic: true
+  #     #  attributes:
+  #     #    - key: app.metric_source
+  #     #      default_value: logs_aggregate_success
   #
-  #     - name: http.requests.failed
-  #       description: Total failed HTTP requests
-  #       unit: "{request}"
+  #     #  sum:
+  #     #    value: "1"
+  #     #    monotonic: true
   #
-  #       conditions:
-  #         - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] >= 400'
+  #     # Failed HTTP requests
+  #     # - name: http.requests.failed
+  #     #  description: Total failed HTTP requests
+  #     #  unit: "{request}"
   #
-  #       attributes:
-  #         - key: app.metric_source
-  #           default_value: logs_aggregate_fail
+  #     #  conditions:
+  #     #   - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] >= 400'
   #
-  #       sum:
-  #         value: "1"
-  #         monotonic: true
-
+  #     #  attributes:
+  #     #    - key: app.metric_source
+  #     #      default_value: logs_aggregate_fail
+  #
+  #     #  sum:
+  #     #    value: "1"
+  #     #    monotonic: true
 
   # ==========================================================
   # 2. DETAILED HTTP REQUEST METRICS (FROM LOGS)
   # DISABLED
   # ==========================================================
 
+  # Add "from logs"
+
   # signal_to_metrics/detailed:
   #   error_mode: ignore
   #
   #   logs:
+  #
   #     - name: app.http.requests
   #       description: Count HTTP requests by service, URL path and status code
   #       unit: "{request}"
@@ -536,7 +417,6 @@ connectors:
   #         value: "1"
   #         monotonic: true
 
-
   # ==========================================================
   # 3. HTTP TRACE-TO-METRICS CONVERSION
   # ACTIVE
@@ -546,6 +426,8 @@ connectors:
     error_mode: ignore
 
     spans:
+
+      # Existing HTTP trace-to-metrics conversion
       - name: app.http.trace.requests
         description: Count HTTP requests by response status code and method
         unit: "{request}"
@@ -573,13 +455,10 @@ connectors:
 
 service:
 
-  # IMPORTANT:
-  # If your other configuration files already define service.extensions,
-  # preserve those extension IDs here as well as file_storage.
-  extensions:
-    - file_storage
+  # ==========================================================
+  # COLLECTOR INTERNAL TELEMETRY
+  # ==========================================================
 
-  # Expose internal Collector metrics for the Prometheus receiver.
   telemetry:
     metrics:
       readers:
@@ -593,6 +472,10 @@ service:
 
     # ========================================================
     # TRACES BEFORE SAMPLING
+    #
+    # Receives a copy of incoming traces.
+    # Runs the common enrichment and redaction processors.
+    # Does NOT execute tail_sampling.
     # ========================================================
 
     traces/before:
@@ -610,9 +493,11 @@ service:
       exporters:
         - elasticsearch/before
 
-
     # ========================================================
     # TRACES AFTER SAMPLING
+    #
+    # Existing trace pipeline.
+    # Executes tail_sampling before exporting.
     # ========================================================
 
     traces:
@@ -636,9 +521,12 @@ service:
         - elasticsearch
         - elasticsearch/after
 
-
     # ========================================================
     # ADAPTIVE SAMPLING TRACE PIPELINE
+    #
+    # Receives its own copy of incoming OTLP traces.
+    # Uses the same preprocessing as the other trace pipelines.
+    # Executes adaptive_tail_sampling independently.
     # ========================================================
 
     traces/adaptive:
@@ -656,7 +544,6 @@ service:
 
       exporters:
         - elasticsearch/adaptive
-
 
     # ========================================================
     # ORIGINAL METRICS PIPELINE
@@ -685,10 +572,9 @@ service:
         - debug
         - otlp_http/prometheus
 
-
     # ========================================================
     # ORIGINAL METRICS PIPELINE
-    # ELASTICSEARCH WITH RATE LIMITING
+    # ELASTICSEARCH
     # ========================================================
 
     metrics/elasticsearch:
@@ -707,36 +593,52 @@ service:
       processors:
         - resource_detection
         - memory_limiter
-        - ratelimit/metrics
-        # - cumulative_to_delta
+        # - cumulative_to_delta  # Disabled for testing
         - transform/add_service_name_to_metrics
 
       exporters:
         - elasticsearch
 
+    # ========================================================
+    # CUMULATIVE LOG-DERIVED METRICS
+    # DISABLED
+    # ========================================================
+
+    # metrics/log-derived:
+    #   receivers:
+    #     - signal_to_metrics/aggregate
+    #
+    #   processors:
+    #     - resource_detection
+    #     - memory_limiter
+    #     - deltatocumulative
+    #
+    #   exporters:
+    #     - debug
+    #     - otlp_http/prometheus
+    #     - elasticsearch
 
     # ========================================================
-    # LOGS BEFORE RATE LIMITING
-    # Unthrottled baseline for comparison.
+    # DETAILED LOG-DERIVED METRICS
+    # DISABLED
     # ========================================================
 
-    logs/before_ratelimit:
-      receivers:
-        - otlp
-        - postgresql
-
-      processors:
-        - resource_detection
-        - memory_limiter
-        - transform/sanitize_logs
-
-      exporters:
-        - elasticsearch/logs-before
-
+    # metrics/log-derived/detailed:
+    #   receivers:
+    #     - signal_to_metrics/detailed
+    #
+    #   processors:
+    #     - resource_detection
+    #     - memory_limiter
+    #     - transform/add_service_name_to_metrics
+    #
+    #   exporters:
+    #     - debug
+    #     - otlp_http/prometheus
+    #     - elasticsearch
 
     # ========================================================
-    # ORIGINAL RAW LOG DESTINATION
-    # Retains debug and OpenSearch output.
+    # ORIGINAL LOGS PIPELINE
     # ========================================================
 
     logs:
@@ -752,14 +654,16 @@ service:
       exporters:
         - debug
         - opensearch
-
+        - elasticsearch
+        # - signal_to_metrics/aggregate
+        # - signal_to_metrics/detailed
 
     # ========================================================
-    # CRITICAL LOGS
-    # ERROR AND FATAL BYPASS THE RESTRICTIVE RATE LIMITER.
+    # LOGS BEFORE RATE LIMITING
+    # BASELINE COMPARISON
     # ========================================================
 
-    logs/critical:
+    logs/before_ratelimit:
       receivers:
         - otlp
         - postgresql
@@ -767,20 +671,17 @@ service:
       processors:
         - resource_detection
         - memory_limiter
-        - filter/logs-critical
         - transform/sanitize_logs
 
       exporters:
-        - elasticsearch/logs-critical
-
+        - elasticsearch/logs-before
 
     # ========================================================
-    # NON-CRITICAL LOGS
-    # DEBUG, INFO, WARN AND UNSPECIFIED SEVERITY.
-    # THESE PASS THROUGH THE RATE LIMITER.
+    # LOGS AFTER RATE LIMITING
+    # RATE-LIMITED COMPARISON
     # ========================================================
 
-    logs/noncritical:
+    logs/after_ratelimit:
       receivers:
         - otlp
         - postgresql
@@ -788,17 +689,14 @@ service:
       processors:
         - resource_detection
         - memory_limiter
-        - filter/logs-noncritical
         - ratelimit/logs
         - transform/sanitize_logs
 
       exporters:
         - elasticsearch/logs-after
 
-
     # ========================================================
     # COLLECTOR INTERNAL METRICS
-    # Scraped from this Collector and exported to Elasticsearch.
     # ========================================================
 
     metrics/collector-internal:
@@ -809,5 +707,5 @@ service:
         - memory_limiter
 
       exporters:
-        - elasticsearch/collector-internal
+        - elasticsearch
 
