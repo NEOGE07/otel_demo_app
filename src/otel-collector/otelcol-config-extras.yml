@@ -99,12 +99,12 @@ exporters:
     pipeline: otel-logs-before-ratelimit
 
     sending_queue:
-      enabled: false
+      enabled: true
       num_consumers: 10
       queue_size: 1000
 
     retry:
-      enabled: false
+      enabled: true
       max_retries: 10
       initial_interval: 1s
       max_interval: 30s
@@ -191,7 +191,7 @@ processors:
     strategy: records
     rate: 5
     burst: 10
-    throttle_behavior: delay
+    throttle_behavior: error
     throttle_interval: 1s
 
   # ==========================================================
