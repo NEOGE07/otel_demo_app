@@ -191,7 +191,7 @@ processors:
     strategy: records
     rate: 5
     burst: 10
-    throttle_behavior: error
+    throttle_behavior: delay
     throttle_interval: 1s
 
   # ==========================================================
