@@ -26,6 +26,27 @@ exporters:
       retry_on_status: [429, 500, 502, 503, 504]
 
   # ==========================================================
+  # COLLECTOR INTERNAL METRICS ELASTICSEARCH EXPORTER
+  # ==========================================================
+
+  elasticsearch/collector-internal:
+    endpoint: http://elasticsearch:9200
+    timeout: 30s
+    metrics_index: metrics-collectortelemetry.otel-default
+
+    sending_queue:
+      enabled: true
+      num_consumers: 5
+      queue_size: 1000
+
+    retry:
+      enabled: true
+      max_retries: 10
+      initial_interval: 1s
+      max_interval: 30s
+      retry_on_status: [429, 500, 502, 503, 504]
+
+  # ==========================================================
   # BEFORE SAMPLING ELASTICSEARCH EXPORTER
   # ==========================================================
 
@@ -112,6 +133,7 @@ exporters:
 
   # ==========================================================
   # LOGS AFTER RATE LIMITING
+  # SHARED BY CRITICAL AND NON-CRITICAL PIPELINES
   # ==========================================================
 
   elasticsearch/logs-after:
@@ -184,15 +206,41 @@ processors:
 
   # ==========================================================
   # LOG RATE LIMITER
-  # Only used by logs/after_ratelimit.
+  # ONLY USED BY NON-CRITICAL LOGS
   # ==========================================================
 
   ratelimit/logs:
-    strategy: records
-    rate: 5
-    burst: 10
-    throttle_behavior: delay
+    strategy: bytes
+    rate: 51200
+    burst: 102400
+    throttle_behavior: error
     throttle_interval: 1s
+
+  # ==========================================================
+  # CRITICAL LOG FILTER
+  #
+  # Retains ERROR and FATAL logs (severity 17-24).
+  # Drops all logs below ERROR severity from this pipeline.
+  # ==========================================================
+
+  filter/critical:
+    error_mode: ignore
+    logs:
+      log_record:
+        - 'severity_number < 17'
+
+  # ==========================================================
+  # NON-CRITICAL LOG FILTER
+  #
+  # Retains TRACE, DEBUG, INFO and WARN logs (severity 0-16).
+  # Drops ERROR and FATAL logs from this pipeline.
+  # ==========================================================
+
+  filter/noncritical:
+    error_mode: ignore
+    logs:
+      log_record:
+        - 'severity_number >= 17'
 
   # ==========================================================
   # TRADITIONAL TAIL-BASED SAMPLING
@@ -303,6 +351,16 @@ processors:
     max_streams: 100
 
   # ==========================================================
+  # TAG COLLECTOR INTERNAL METRICS FOR ELASTICSEARCH
+  # ==========================================================
+
+  transform/collector-internal:
+    metric_statements:
+      - context: resource
+        statements:
+          - set(attributes["data_stream.dataset"], "collectortelemetry")
+
+  # ==========================================================
   # COPY SERVICE.NAME FROM RESOURCE TO METRIC DATAPOINTS
   # ==========================================================
 
@@ -376,7 +434,7 @@ connectors:
   #     #  unit: "{request}"
   #
   #     #  conditions:
-  #     #   - 'log.attributes["http.response.status_code"] != nil and log.attributes["http.response.status_code"] >= 400'
+  #     #   - 'log.attributes["http.response.status_code"] != nil and resource.attributes["service.name"] != nil'
   #
   #     #  attributes:
   #     #    - key: app.metric_source
@@ -465,17 +523,13 @@ service:
         - pull:
             exporter:
               prometheus:
-                host: 127.0.0.1
+                host: 0.0.0.0
                 port: 8888
 
   pipelines:
 
     # ========================================================
     # TRACES BEFORE SAMPLING
-    #
-    # Receives a copy of incoming traces.
-    # Runs the common enrichment and redaction processors.
-    # Does NOT execute tail_sampling.
     # ========================================================
 
     traces/before:
@@ -495,9 +549,6 @@ service:
 
     # ========================================================
     # TRACES AFTER SAMPLING
-    #
-    # Existing trace pipeline.
-    # Executes tail_sampling before exporting.
     # ========================================================
 
     traces:
@@ -523,10 +574,6 @@ service:
 
     # ========================================================
     # ADAPTIVE SAMPLING TRACE PIPELINE
-    #
-    # Receives its own copy of incoming OTLP traces.
-    # Uses the same preprocessing as the other trace pipelines.
-    # Executes adaptive_tail_sampling independently.
     # ========================================================
 
     traces/adaptive:
@@ -639,6 +686,7 @@ service:
 
     # ========================================================
     # ORIGINAL LOGS PIPELINE
+    # UNCHANGED
     # ========================================================
 
     logs:
@@ -677,11 +725,13 @@ service:
         - elasticsearch/logs-before
 
     # ========================================================
-    # LOGS AFTER RATE LIMITING
-    # RATE-LIMITED COMPARISON
+    # CRITICAL LOGS AFTER RATE LIMITING
+    #
+    # Retains ERROR and FATAL logs.
+    # Bypasses the rate limiter entirely.
     # ========================================================
 
-    logs/after_ratelimit:
+    logs/critical:
       receivers:
         - otlp
         - postgresql
@@ -689,6 +739,28 @@ service:
       processors:
         - resource_detection
         - memory_limiter
+        - filter/critical
+        - transform/sanitize_logs
+
+      exporters:
+        - elasticsearch/logs-after
+
+    # ========================================================
+    # NON-CRITICAL LOGS AFTER RATE LIMITING
+    #
+    # Retains TRACE, DEBUG, INFO and WARN logs.
+    # Applies the existing byte-based rate limiter.
+    # ========================================================
+
+    logs/noncritical:
+      receivers:
+        - otlp
+        - postgresql
+
+      processors:
+        - resource_detection
+        - memory_limiter
+        - filter/noncritical
         - ratelimit/logs
         - transform/sanitize_logs
 
@@ -705,7 +777,8 @@ service:
 
       processors:
         - memory_limiter
+        - transform/collector-internal
 
       exporters:
-        - elasticsearch
+        - elasticsearch/collector-internal
 
